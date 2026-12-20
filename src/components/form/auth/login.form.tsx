@@ -1,24 +1,43 @@
 "use client";
 
+import { useLogin } from "@/hooks/auth.hooks";
+import { TResponseError } from "@/types/response.type";
+import { loginSchema } from "@/validation/auth.validation";
 import { useForm } from "@tanstack/react-form";
 import { Eye, EyeOff, LockKeyhole, Mail, LoaderCircle } from "lucide-react";
 import { useState } from "react";
 
-type LoginValues = { email: string; password: string };
 
 const LoginForm = () => {
   const [showPassword, setShowPassword] = useState(false);
+  const { mutate: login, isPending: pendingLogin } = useLogin()
+
   const form = useForm({
-    defaultValues: { email: "", password: "" } as LoginValues,
+    defaultValues: { email: "", password: "" },
+    validators: {
+      onChange: loginSchema
+    },
     onSubmit: ({ value }) => {
-      console.info("Login submitted", value.email, value.password);
+      const payload = {
+        email: value.email,
+        password: value.password
+      }
+      login(payload, {
+        onSuccess: (res) => {
+          console.log(res?.data?.message);
+        },
+        onError: (err ) => {
+          console.log(err?.data?.message);
+        }
+      })
     },
   });
 
+
   return (
-        <form
-            autoComplete="off"
-            className="space-y-5"
+    <form
+      autoComplete="off"
+      className="space-y-5"
       onSubmit={(event) => {
         event.preventDefault();
         form.handleSubmit();
@@ -55,7 +74,7 @@ const LoginForm = () => {
                 />
               </div>
               {error && (
-                <p className="text-xs font-medium text-red-600">{error}</p>
+                <p className="text-xs font-medium text-red-600">{field.state.meta.errors[0]?.message}</p>
               )}
             </div>
           );
@@ -114,25 +133,28 @@ const LoginForm = () => {
                 </button>
               </div>
               {error && (
-                <p className="text-xs font-medium text-red-600">{error}</p>
+                <p className="text-xs font-medium text-red-600">{field.state.meta.errors[0]?.message}</p>
               )}
             </div>
           );
         }}
       </form.Field>
 
- 
 
-       
-          <button
-            type="submit"
-            className="flex h-12 w-full items-center justify-center gap-2 rounded-xl bg-primary text-sm font-bold text-primary-foreground shadow-lg shadow-primary/20 hover:bg-primary/90 disabled:cursor-not-allowed disabled:opacity-60"
-          >
-            
-             Sign in to RapidAid
-          </button>
-    
-      
+
+
+      <button
+        type="submit"
+        className="flex h-12 w-full items-center justify-center gap-2 rounded-xl bg-primary text-sm font-bold text-primary-foreground shadow-lg shadow-primary/20 hover:bg-primary/90 disabled:cursor-not-allowed disabled:opacity-60"
+      >
+        {
+          pendingLogin ?"Loading..." :"Sign in to RapidAid"
+        }
+
+        
+      </button>
+
+
     </form>
   );
 };
